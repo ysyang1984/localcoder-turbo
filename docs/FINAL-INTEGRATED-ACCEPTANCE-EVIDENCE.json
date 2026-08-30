@@ -1,0 +1,106 @@
+{
+  "passed": 20,
+  "failed": 0,
+  "results": [
+    {
+      "name": "Autocomplete integrated gate/response",
+      "ok": true,
+      "detail": "status=200, text='return a * b'"
+    },
+    {
+      "name": "READ_ONLY hard gate",
+      "ok": true,
+      "detail": "모델 강제 mutation tool에도 원본 보존"
+    },
+    {
+      "name": "Plan zero-mutation + refs retained",
+      "ok": true,
+      "detail": "plan_ready refs=calc.py"
+    },
+    {
+      "name": "Plan → Apply actual mutation",
+      "ok": true,
+      "detail": "status=done error= file='def value():\\n    return 2\\n' suggestions=1 tools=[('tool_start', 'replace_text', None, None), ('tool_end', 'replace_text', True, '수정 완료: calc.py (교체 1회, 26 -> 26 chars)')]"
+    },
+    {
+      "name": "Checkpoint → Rollback",
+      "ok": true,
+      "detail": "tracked/untracked restored"
+    },
+    {
+      "name": "Checkpoint preserves HEAD/index",
+      "ok": true,
+      "detail": "HEAD + staged diff unchanged"
+    },
+    {
+      "name": "Repo Search exact symbol",
+      "ok": true,
+      "detail": "top=src/auth_gateway.py"
+    },
+    {
+      "name": "Hybrid search + embedding active",
+      "ok": true,
+      "detail": "mode=embedding, emb=active"
+    },
+    {
+      "name": "Korean inflection search",
+      "ok": true,
+      "detail": "items=3"
+    },
+    {
+      "name": "Embedding endpoint down → semantic-lite fallback",
+      "ok": true,
+      "detail": "mode=semantic-lite"
+    },
+    {
+      "name": "Worktree Agent main unchanged",
+      "ok": true,
+      "detail": "wt=20260830T005959Z-98269e6e"
+    },
+    {
+      "name": "Worktree Diff review",
+      "ok": true,
+      "detail": "changed=1"
+    },
+    {
+      "name": "Worktree Apply",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "Worktree main-change conflict 409",
+      "ok": true,
+      "detail": "status=409"
+    },
+    {
+      "name": "Worktree Discard",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "Worktree HIGH/CRITICAL Review Gate",
+      "ok": true,
+      "detail": "risk=high, noack=409, ack=200"
+    },
+    {
+      "name": "Auto Verify PASS (no repair)",
+      "ok": true,
+      "detail": "status=passed, repairs=0"
+    },
+    {
+      "name": "Auto Verify FAIL → repair → PASS",
+      "ok": true,
+      "detail": "status=passed, repairs=1"
+    },
+    {
+      "name": "Auto Verify repaired Worktree Apply",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "Preview isolated CSP",
+      "ok": true,
+      "detail": "default-src 'self' data: blob:; style-src 'self' 'unsafe-inline' data:; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    }
+  ]
+}

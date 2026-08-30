@@ -1,0 +1,101 @@
+# ─────────────────────────────────────────────────────────────
+#  LocalCoder Turbo — .gitignore
+#  원칙: 제품 소스만 추적한다. 모델·런타임 바이너리·사용자 작업물·
+#        빌드 산출물·머신 로컬 상태는 저장소에 넣지 않는다.
+#  Policy: track product source only. Models, runtime binaries, user
+#        workspaces, build output and machine-local state stay out.
+# ─────────────────────────────────────────────────────────────
+
+# ── 런타임 데이터 / Runtime data ──────────────────────────────
+# runtime/ 전체를 제외한다. 여기에는 16GB 모델, OVMS 바이너리(약 700MB),
+# 컴파일 캐시, 대화 기록, 체크포인트, Worktree 가 들어간다.
+# Excludes the 16GB models, OVMS binaries (~700MB), compile caches,
+# chat history, checkpoints and worktrees.
+/runtime/
+
+# 설치/포터블 모드가 만드는 사용자 데이터 디렉터리
+# User-data directories created by installed/portable modes.
+/data/
+
+# ── 사용자 작업 폴더 / User workspaces ────────────────────────
+# 에이전트가 편집하는 실제 프로젝트. 제품 소스가 아니다.
+# Real projects the agent edits. Not product source.
+/projects/
+
+# ── 빌드 산출물 / Build output ────────────────────────────────
+/dist/
+/artifacts/
+/launcher/_build/
+/launcher/_dist/
+LocalCoder-Launcher.exe
+*.spec
+
+# ── Python ───────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# ── 도구 캐시 / Tool caches ───────────────────────────────────
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+
+# ── 머신 로컬 상태 / Machine-local state ──────────────────────
+# 개발자의 최근 폴더·포트·메트릭이 담긴다. 배포본에 섞이면 안 된다.
+# Holds a developer's recent folders, ports and metrics.
+webui-state.json
+model-metrics.json
+product-settings.json
+launcher-settings.json
+launcher-selftest.json
+webui.pid
+first-run.json
+install-state.json
+install.json
+
+# ── 비밀정보 / Secrets ────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+
+# ── 로그 / Logs ──────────────────────────────────────────────
+*.log
+logs/
+
+# ── 에디터 / IDE ─────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.claude/
+
+# ── OS ───────────────────────────────────────────────────────
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# ── 예외: 반드시 추적할 것 / Keep these ───────────────────────
+# CodeMirror 는 오프라인 동작을 위해 벤더링한다(769KB). 커밋 대상이다.
+# CodeMirror is vendored for offline use (769KB) and must be committed.
+!app/ui/vendor/
+!app/ui/vendor/**

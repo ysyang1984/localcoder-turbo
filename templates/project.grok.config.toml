@@ -1,0 +1,16 @@
+# 프로젝트 루트의 .grok/config.toml에 필요한 규칙만 골라 사용하세요.
+# 무조건 전체 명령 허용 대신 자주 쓰는 검증 명령만 허용하는 예시입니다.
+
+[permission]
+allow = [
+  "Read",
+  "Grep",
+  "Glob",
+  "Bash(git status *)",
+  "Bash(git diff *)",
+  "Bash(pytest *)",
+  "Bash(python -m pytest *)",
+  "Bash(npm test *)",
+  "Bash(npm run test *)",
+  "Bash(npm run build *)"
+]

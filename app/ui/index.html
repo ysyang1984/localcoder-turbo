@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LocalCoder Turbo</title>
+<link rel="stylesheet" href="/ui/vendor/codemirror/lib/codemirror.css?v=5.58.3">
+<link rel="stylesheet" href="/ui/style.css?v=1.9.0">
+</head>
+<body>
+
+<div class="window">
+
+  <!-- ── 타이틀바 ───────────────────────────────────────────── -->
+  <div class="titlebar">
+    <div class="lights" aria-label="창 빠른 제어">
+      <button class="light red" id="trafficClose" type="button" title="현재 파일 닫기 (Ctrl+W)" aria-label="현재 파일 닫기"></button>
+      <button class="light amber" id="trafficMinimize" type="button" title="보조 패널 최소화/복원" aria-label="보조 패널 최소화 또는 복원"></button>
+      <button class="light green" id="trafficFocus" type="button" title="소스 집중 모드" aria-label="소스 집중 모드"></button>
+    </div>
+
+    <button class="tb-btn" id="toggleSidebar" title="사이드바 (Ctrl+B)">
+      <svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><line x1="6" y1="2.5" x2="6" y2="13.5"/></svg>
+    </button>
+
+    <button class="folderchip" id="folderChip" title="작업 폴더 변경">
+      <svg class="fi" viewBox="0 0 16 16"><path d="M1.5 4a1.5 1.5 0 0 1 1.5-1.5h3l1.5 1.5h4A1.5 1.5 0 0 1 13 5.5v6A1.5 1.5 0 0 1 11.5 13h-9A1.5 1.5 0 0 1 1 11.5V4z"/></svg>
+      <span id="folderName">—</span>
+      <svg class="caret" viewBox="0 0 10 10"><path d="M2 4l3 3 3-3"/></svg>
+    </button>
+
+    <div class="spacer"></div>
+
+    <button class="statuspill" id="srvPill" type="button" aria-expanded="false" title="서버 제어 열기">
+      <span class="dot" id="srvDot"></span><span id="srvText">확인 중…</span>
+    </button>
+
+    <button class="tb-btn" id="settingsBtn" title="설정 센터">
+      <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.2 3.2l1 1M11.8 11.8l1 1M12.8 3.2l-1 1M4.2 11.8l-1 1"/></svg>
+    </button>
+
+    <button class="tb-btn" id="themeBtn" title="테마 전환">
+      <svg id="themeIcon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.2"/><g id="rays"><line x1="8" y1="1" x2="8" y2="2.6"/><line x1="8" y1="13.4" x2="8" y2="15"/><line x1="1" y1="8" x2="2.6" y2="8"/><line x1="13.4" y1="8" x2="15" y2="8"/><line x1="3.1" y1="3.1" x2="4.2" y2="4.2"/><line x1="11.8" y1="11.8" x2="12.9" y2="12.9"/><line x1="12.9" y1="3.1" x2="11.8" y2="4.2"/><line x1="4.2" y1="11.8" x2="3.1" y2="12.9"/></g></svg>
+    </button>
+
+    <button class="tb-btn" id="toggleAgent" title="에이전트 패널">
+      <svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><line x1="10" y1="2.5" x2="10" y2="13.5"/></svg>
+    </button>
+  </div>
+
+  <section class="server-panel" id="serverPanel" hidden aria-label="서버 제어">
+    <div class="server-panel-head">
+      <div><strong>서버 제어</strong><span id="serverPid">Web UI</span></div>
+      <button class="icon-btn" id="serverPanelClose" type="button" title="닫기">×</button>
+    </div>
+    <div class="server-control-row">
+      <label for="ovmsPort">추론 서버 포트</label>
+      <input id="ovmsPort" class="port-input" type="number" min="1024" max="65535" value="8000">
+      <button class="mini-btn run" id="ovmsStart" type="button">시작</button>
+      <button class="mini-btn" id="ovmsRestart" type="button">재시작</button>
+      <button class="mini-btn danger" id="ovmsStop" type="button">중지</button>
+    </div>
+    <div class="server-control-row">
+      <label for="uiPort">Web UI 포트</label>
+      <input id="uiPort" class="port-input" type="number" min="1024" max="65535" value="8765">
+      <button class="mini-btn" id="codeReload" type="button">코드 재로딩</button>
+      <button class="mini-btn" id="openBrowser" type="button">브라우저 열기</button>
+    </div>
+    <p>코드 재로딩은 OVMS 모델을 내리지 않고 Python·HTML·JS 서버만 다시 시작합니다.</p>
+  </section>
+
+  <!-- ── 본문 3분할 ─────────────────────────────────────────── -->
+  <div class="body" id="body">
+
+    <!-- 탐색기 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="pane-head">
+        <span>탐색기</span>
+        <div class="head-actions">
+          <button class="icon-btn" id="quickOpen" title="빠른 열기 (Ctrl+P)">
+            <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><line x1="10.5" y1="10.5" x2="14" y2="14"/></svg>
+          </button>
+          <button class="icon-btn" id="refreshTree" title="새로고침">
+            <svg viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.7-3.9"/><polyline points="13.6,1.6 13.6,4.6 10.6,4.6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="tree" id="tree"></div>
+      <div class="sidebar-foot" id="rootPathFoot" title=""></div>
+    </aside>
+
+    <div class="splitter" id="splitL"></div>
+
+    <!-- 편집기 -->
+    <main class="editor-col">
+      <div class="tabs" id="tabs"></div>
+
+      <div class="editor-wrap" id="editorWrap">
+        <button class="focus-exit" id="focusExit" type="button" hidden title="집중 모드 종료 (Esc)">
+          <span>집중 모드 종료</span><kbd>Esc</kbd>
+        </button>
+        <section class="text-search" id="textSearch" hidden aria-label="텍스트 검색">
+          <div class="text-search-row">
+            <button class="search-replace-toggle" id="textReplaceToggle" type="button" title="교체 펼치기 (Ctrl+H)" aria-expanded="false">⌄</button>
+            <input id="textSearchInput" type="text" spellcheck="false" autocomplete="off" placeholder="검색어">
+            <button class="search-case" id="textSearchCase" type="button" title="대/소문자 구분">Aa</button>
+            <span class="search-count" id="textSearchCount">0/0</span>
+            <button class="icon-btn" id="textSearchPrev" type="button" title="이전 (Shift+Enter)">↑</button>
+            <button class="icon-btn" id="textSearchNext" type="button" title="다음 (Enter)">↓</button>
+            <button class="icon-btn" id="textSearchClose" type="button" title="닫기 (Esc)">×</button>
+          </div>
+          <div class="text-replace-row" id="textReplaceRow" hidden>
+            <input id="textReplaceInput" type="text" spellcheck="false" autocomplete="off" placeholder="바꿀 텍스트">
+            <button type="button" id="replaceOnce" title="현재 일치 1건만 교체">한 번 교체</button>
+            <button type="button" id="replaceCurrentAll" title="현재 파일의 모든 일치 교체">현재 전체</button>
+            <button type="button" id="replaceOpenAll" title="열려 있는 파일의 모든 일치 교체">열린 파일 전체</button>
+            <button type="button" id="replaceProjectAll" class="danger-soft" title="프로젝트 전체 파일에서 교체 (확인 후 적용)">프로젝트 전체…</button>
+          </div>
+          <div class="text-search-scopes">
+            <button type="button" data-search-scope="current" class="active">현재 파일</button>
+            <button type="button" data-search-scope="open">열린 파일</button>
+            <button type="button" data-search-scope="project">프로젝트</button>
+            <span class="search-hint" id="textSearchHint">Enter 다음 · Shift+Enter 이전</span>
+          </div>
+          <div class="text-search-results" id="textSearchResults" hidden></div>
+        </section>
+        <div class="dropveil" id="editorVeil">
+          <svg viewBox="0 0 24 24"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span>놓으면 프로젝트에 추가하고 편집기에서 엽니다</span>
+        </div>
+        <div class="empty" id="emptyState">
+          <svg viewBox="0 0 64 64" class="empty-glyph"><rect x="10" y="6" width="44" height="52" rx="6"/><line x1="20" y1="20" x2="44" y2="20"/><line x1="20" y1="30" x2="44" y2="30"/><line x1="20" y1="40" x2="36" y2="40"/></svg>
+          <div class="empty-title">파일을 열어 편집하세요</div>
+          <div class="empty-keys">
+            <span><kbd>Ctrl</kbd><kbd>P</kbd> 빠른 열기</span>
+            <span><kbd>Ctrl</kbd><kbd>S</kbd> 저장</span>
+            <span><kbd>Ctrl</kbd><kbd>B</kbd> 사이드바</span>
+          </div>
+        </div>
+
+        <div class="editor" id="editor" hidden>
+          <div class="code-area codemirror-area" id="codeArea">
+            <textarea id="code" spellcheck="false" autocomplete="off"
+                      autocapitalize="off" wrap="off"></textarea>
+          </div>
+        </div>
+
+        <div class="pv-resize" id="pvResize" hidden></div>
+
+        <aside class="preview" id="preview" hidden>
+          <div class="pv-head" id="pvHead">
+            <span class="pv-title" id="pvTitle">미리보기</span>
+            <div class="spacer"></div>
+            <label class="pv-auto" title="저장하면 자동으로 다시 그립니다">
+              <input type="checkbox" id="pvAuto" checked> 자동
+            </label>
+            <button class="icon-btn" id="pvReload" title="다시 불러오기">
+              <svg viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.7-3.9"/><polyline points="13.6,1.6 13.6,4.6 10.6,4.6"/></svg>
+            </button>
+            <button class="icon-btn" id="pvPop" title="새 탭에서 열기">
+              <svg viewBox="0 0 16 16"><path d="M9 2.5h4.5V7"/><path d="M13.5 2.5L7 9"/><path d="M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></svg>
+            </button>
+            <button class="icon-btn" id="pvClose" title="미리보기 닫기">
+              <svg viewBox="0 0 16 16"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg>
+            </button>
+          </div>
+          <div class="pv-body" id="pvBody"></div>
+        </aside>
+      </div>
+
+      <div class="term-resize" id="termResize" hidden></div>
+
+      <section class="terminal" id="terminal" hidden>
+        <div class="term-head">
+          <div class="term-tabs" id="termTabs"></div>
+          <div class="spacer"></div>
+          <button class="icon-btn" id="termNew" title="새 터미널">
+            <svg viewBox="0 0 16 16"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></svg>
+          </button>
+          <button class="icon-btn" id="termKill" title="중지">
+            <svg viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1"/></svg>
+          </button>
+          <button class="icon-btn" id="termHide" title="터미널 닫기 (Ctrl+`)">
+            <svg viewBox="0 0 16 16"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg>
+          </button>
+        </div>
+        <div class="term-body" id="termBody"></div>
+        <div class="term-inputrow">
+          <span class="term-caret" id="termCaret">›</span>
+          <input id="termInput" spellcheck="false" autocomplete="off"
+                 placeholder="명령을 입력하고 Enter (↑↓ 기록)">
+        </div>
+      </section>
+
+      <div class="editor-status" id="editorStatus" hidden>
+        <span class="crumbs" id="crumbs"></span>
+        <div class="spacer"></div>
+        <span id="posInfo">Ln 1, Col 1</span>
+        <span class="sep"></span>
+        <span id="langInfo">plain</span>
+        <span class="sep"></span>
+        <div class="status-actions">
+          <button class="mini-btn run" id="runFileBtn" disabled title="실행 (F5)">▶ 실행</button>
+          <button class="mini-btn" id="diffBtn" disabled>변경</button>
+          <button class="mini-btn" id="pvToggle" disabled>미리보기</button>
+          <button class="mini-btn" id="focusBtn" title="소스 집중 모드 (Ctrl+Shift+Enter)">집중</button>
+          <button class="mini-btn" id="saveBtn" disabled>저장</button>
+        </div>
+      </div>
+    </main>
+
+    <div class="splitter" id="splitR"></div>
+
+    <!-- 에이전트 -->
+    <aside class="agent" id="agent">
+      <div class="refveil" id="refVeil">
+        <svg viewBox="0 0 24 24"><path d="M9 3.5h4.5L15 5.5h4a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18V5A1.5 1.5 0 0 1 5 3.5h4z"/><path d="M12 9v6M9 12h6"/></svg>
+        <span>놓으면 에이전트 참조로 추가합니다</span>
+      </div>
+      <div class="pane-head">
+        <span>에이전트</span>
+        <div class="head-actions">
+          <select id="modelMode" class="mini-select" title="모델">
+            <option value="auto">Auto · 유지</option>
+            <option value="coder">Coder · 빠름</option>
+            <option value="qwen38">Qwen3.8 · 고난도</option>
+          </select>
+          <select id="profile" class="mini-select" title="프로필">
+            <option value="turbo">Turbo</option>
+            <option value="balanced">Balanced</option>
+            <option value="deep">Deep</option>
+          </select>
+          <button class="icon-btn" id="clearChat" title="대화 지우기">
+            <svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="metrics" id="metrics">
+        <div class="met"><span>TTFT</span><b id="mTtft">—</b></div>
+        <div class="met"><span>생성</span><b id="mTps">—</b></div>
+        <div class="met"><span>스텝</span><b id="mStep">0</b></div>
+        <div class="met"><span>경과</span><b id="mWall">0.0s</b></div>
+      </div>
+      <div class="perfline">
+        <span id="mPerfModel">모델 평균 · 측정 전</span>
+        <span id="mRecovery">복구 0</span>
+      </div>
+
+      <div class="chat" id="chat"></div>
+
+      <div class="changes" id="changes" hidden>
+        <div class="changes-head">
+          <span id="changesTitle">변경된 파일</span>
+          <div class="spacer"></div>
+          <button class="icon-btn" id="changesClose" title="닫기">
+            <svg viewBox="0 0 16 16"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg>
+          </button>
+        </div>
+        <div class="changes-list" id="changesList"></div>
+      </div>
+
+      <div class="composer">
+        <div class="test-suggestions" id="testSuggestions" hidden></div>
+        <div class="worktree-review" id="worktreeReview" hidden>
+          <div><b id="worktreeReviewTitle">격리 작업 검토 준비</b><span id="worktreeReviewMeta"></span></div>
+          <div class="worktree-review-actions">
+            <button class="mini-btn" id="worktreeReviewBtn">Review</button>
+            <button class="mini-btn" id="worktreeDiffBtn">Diff</button>
+            <button class="mini-btn" id="worktreeDiscardBtn">폐기</button>
+            <button class="primary-btn" id="worktreeApplyBtn">메인에 Apply</button>
+          </div>
+        </div>
+        <div class="refchips" id="refChips" hidden></div>
+        <div class="mention" id="mention" hidden></div>
+        <textarea id="prompt" rows="3" placeholder="이 폴더에서 무엇을 할까요?  @로 파일·폴더 참조, Ctrl+Enter 실행"></textarea>
+        <div class="composer-row">
+          <span class="hint" id="agentHint">준비됨</span>
+          <div class="composer-actions">
+            <button class="ghost-btn" id="planBtn" title="파일을 바꾸지 않고 먼저 계획만 작성">계획</button>
+            <button class="ghost-btn" id="applyPlanBtn" hidden title="방금 계획을 실제로 적용">계획 적용</button>
+            <button class="ghost-btn" id="worktreeToggle" title="Git Worktree에서 격리 실행 · 메인 폴더는 Apply 전까지 변경하지 않음">Worktree</button>
+            <button class="ghost-btn" id="autoVerifyToggle" title="변경 후 추천 테스트 자동 실행 · Worktree에서는 실패 시 최대 2회 자동 수정">Auto Verify</button>
+            <button class="ghost-btn" id="stopBtn" disabled>중단</button>
+            <button class="primary-btn" id="runBtn">실행</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ── 하단 상태바 ────────────────────────────────────────── -->
+  <div class="statusbar">
+    <span class="sb-item" id="sbRoot">—</span>
+    <div class="spacer"></div>
+    <button class="sb-btn" id="sbPython" title="파이썬 인터프리터 / 가상환경">
+      <svg viewBox="0 0 16 16"><path d="M8 1.5c-2 0-3 .8-3 2v1.5h3.2v.6H4c-1.3 0-2.3 1-2.3 3s1 3 2.3 3h1V9.8c0-1.3 1-2.3 2.3-2.3h2.6c1.1 0 2-.9 2-2V3.5c0-1.2-1.2-2-3-2z"/><path d="M8 14.5c2 0 3-.8 3-2V11H7.8v-.6H12c1.3 0 2.3-1 2.3-3s-1-3-2.3-3h-1v1.8c0 1.3-1 2.3-2.3 2.3H6.1c-1.1 0-2 .9-2 2v2.9c0 1.2 1.2 2 3 2z"/></svg>
+      <span id="sbPythonText">Python —</span>
+    </button>
+    <button class="sb-btn" id="sbDocker" title="Docker" hidden>
+      <svg viewBox="0 0 16 16"><rect x="2" y="7" width="2.2" height="2.2"/><rect x="4.7" y="7" width="2.2" height="2.2"/><rect x="7.4" y="7" width="2.2" height="2.2"/><rect x="4.7" y="4.4" width="2.2" height="2.2"/><rect x="7.4" y="4.4" width="2.2" height="2.2"/><path d="M1.5 9.6c0 2.4 1.9 3.9 4.6 3.9 3.6 0 6.3-1.8 7.2-5 1 .2 1.7-.4 1.9-1.2-.7-.4-1.5-.3-2 .1"/></svg>
+      <span id="sbDockerText">Docker</span>
+    </button>
+    <button class="sb-btn" id="sbAutocomplete" title="AI 인라인 자동완성 · Ctrl+Space 요청 / Tab 적용">
+      <svg viewBox="0 0 16 16"><path d="M8 1.8l1.1 3.1L12.2 6 9.1 7.1 8 10.2 6.9 7.1 3.8 6l3.1-1.1z"/><path d="M12.5 10l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"/></svg>
+      <span id="sbAutocompleteText">AI Complete</span>
+    </button>
+    <button class="sb-btn" id="sbRepoSearch" title="Repo 코드 검색 · Ctrl+Shift+F">
+      <svg viewBox="0 0 16 16"><circle cx="6.5" cy="6.5" r="4"/><line x1="9.5" y1="9.5" x2="14" y2="14"/><path d="M4.5 5.2h4M4.5 7.2h2.8"/></svg>
+      <span>Repo Search</span>
+    </button>
+    <button class="sb-btn" id="sbCheckpoint" title="Git 체크포인트 / 롤백">
+      <svg viewBox="0 0 16 16"><path d="M3 3.5h7l3 3v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M5 3.5v3h5v-3M5.5 10.5h5"/></svg>
+      <span>Checkpoint</span>
+    </button>
+    <button class="sb-btn" id="sbTerm" title="터미널 (Ctrl+`)">
+      <svg viewBox="0 0 16 16"><path d="M3 4.5l3 3-3 3"/><line x1="8" y1="11.5" x2="13" y2="11.5"/></svg>
+      <span>터미널</span>
+    </button>
+    <span class="sb-item" id="sbModel" title="지금 GPU에 올라간 모델. 32GB에서는 한 개만 올립니다.">—</span>
+    <span class="sb-item" id="sbStream">stream</span>
+  </div>
+</div>
+
+<!-- ── 빠른 열기 팔레트 ───────────────────────────────────────── -->
+<div class="overlay" id="paletteOverlay">
+  <div class="palette">
+    <input id="paletteInput" placeholder="파일 이름으로 검색…" spellcheck="false" autocomplete="off">
+    <div class="palette-list" id="paletteList"></div>
+    <div class="palette-foot"><kbd>↑</kbd><kbd>↓</kbd> 이동 · <kbd>Enter</kbd> 열기 · <kbd>Esc</kbd> 닫기</div>
+  </div>
+</div>
+
+<!-- ── Docker 시트 ────────────────────────────────────────────── -->
+<div class="overlay" id="dockerOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span>Docker</span>
+      <button class="icon-btn" id="dockerClose"><svg viewBox="0 0 16 16"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg></button>
+    </div>
+    <div class="dk-actions" id="dkActions"></div>
+    <div class="dk-body" id="dkBody"></div>
+  </div>
+</div>
+
+<!-- ── Git 체크포인트 ───────────────────────────────────────── -->
+<div class="overlay" id="checkpointOverlay">
+  <div class="sheet checkpoint-sheet">
+    <div class="sheet-head">
+      <span>Git 체크포인트</span>
+      <button class="icon-btn" id="checkpointClose"><svg viewBox="0 0 16 16"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg></button>
+    </div>
+    <div class="checkpoint-actions"><button class="primary-btn" id="checkpointCreate">현재 상태 저장</button></div>
+    <div class="checkpoint-list" id="checkpointList"></div>
+  </div>
+</div>
+
+<!-- ── Repo 코드 검색 ───────────────────────────────────────── -->
+<div class="overlay" id="repoSearchOverlay">
+  <div class="sheet repo-search-sheet">
+    <div class="sheet-head">
+      <span>Repo 코드 검색</span>
+      <button class="icon-btn" id="repoSearchClose"><svg viewBox="0 0 16 16"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg></button>
+    </div>
+    <div class="repo-search-bar">
+      <input class="repo-search-input" id="repoSearchInput" placeholder="함수, 클래스, 파일, 설정, 코드 의미 검색…" spellcheck="false" autocomplete="off">
+      <select id="repoSearchMode" class="repo-search-mode" title="Hybrid는 의미 점수로 재랭킹하고, 임베딩 서버가 설정돼 있으면 상위 후보에 임베딩을 사용합니다.">
+        <option value="hybrid">Hybrid</option>
+        <option value="semantic">Semantic</option>
+        <option value="lexical">Lexical</option>
+        <option value="vector">Vector Index</option>
+      </select>
+    </div>
+    <div class="repo-search-meta" id="repoSearchMeta">RepoIndex + semantic-lite · Ctrl+Shift+F</div>
+    <div class="repo-search-list" id="repoSearchList"></div>
+  </div>
+</div>
+
+<!-- ── Worktree Diff ─────────────────────────────────────────── -->
+<div class="overlay" id="worktreeDiffOverlay">
+  <div class="sheet worktree-diff-sheet">
+    <div class="sheet-head">
+      <span>Worktree Agent Diff</span>
+      <button class="icon-btn" id="worktreeDiffClose"><svg viewBox="0 0 16 16"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg></button>
+    </div>
+    <div class="worktree-diff-stat" id="worktreeDiffStat"></div>
+    <div class="worktree-risk-summary" id="worktreeRiskSummary" hidden></div>
+    <div class="worktree-review-files" id="worktreeReviewFiles" hidden></div>
+    <div class="worktree-review-tests" id="worktreeReviewTests" hidden></div>
+    <pre class="worktree-diff-pre" id="worktreeDiffPre"></pre>
+  </div>
+</div>
+
+<!-- ── P4 설정 센터 ─────────────────────────────────────────── -->
+<div class="overlay" id="settingsOverlay">
+  <div class="sheet settings-sheet">
+    <div class="sheet-head">
+      <span>LocalCoder 설정 센터 <small id="settingsVersion"></small></span>
+      <button class="icon-btn" id="settingsClose"><svg viewBox="0 0 16 16"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg></button>
+    </div>
+    <div class="settings-tabs">
+      <button class="active" data-settings-tab="general">일반</button>
+      <button data-settings-tab="models">모델</button>
+      <button data-settings-tab="search">검색/Embedding</button>
+      <button data-settings-tab="github">GitHub</button>
+      <button data-settings-tab="updates">업데이트</button>
+      <button data-settings-tab="deployment">배포/진단</button>
+    </div>
+    <div class="settings-body">
+      <section class="settings-pane active" data-settings-pane="general">
+        <h3>개발 기본값</h3>
+        <label class="settings-check"><input id="setAutocomplete" type="checkbox"> AI 자동완성 사용</label>
+        <label class="settings-field"><span>자동완성 대기(ms)</span><input id="setAutocompleteDelay" type="number" min="250" max="5000"></label>
+        <label class="settings-check"><input id="setAutoVerify" type="checkbox"> Agent Auto Verify 기본 ON</label>
+        <label class="settings-check"><input id="setWorktree" type="checkbox"> Worktree Agent 기본 ON</label>
+        <div class="settings-actions"><button class="primary-btn" id="settingsSave">설정 저장</button></div>
+      </section>
+      <section class="settings-pane" data-settings-pane="models">
+        <h3>로컬 모델</h3>
+        <div id="modelInventory" class="settings-cards"></div>
+      </section>
+      <section class="settings-pane" data-settings-pane="search">
+        <h3>Embedding</h3>
+        <label class="settings-check"><input id="setEmbeddingEnabled" type="checkbox"> Embedding 사용</label>
+        <label class="settings-field"><span>Base URL</span><input id="setEmbeddingBase" placeholder="http://127.0.0.1:11434/v1"></label>
+        <label class="settings-field"><span>Model</span><input id="setEmbeddingModel" placeholder="embeddinggemma:300m-qat-q4_0"></label>
+        <label class="settings-field"><span>API Key</span><input id="setEmbeddingKey" type="password" placeholder="unused"></label>
+        <div class="settings-inline"><button class="mini-btn" id="embeddingCheck">상태 확인</button><button class="mini-btn" id="embeddingSetup">embeddinggemma 준비</button><span id="embeddingState">—</span></div>
+        <h3>Persistent Vector Index</h3>
+        <label class="settings-check"><input id="setVectorEnabled" type="checkbox"> Vector Index 사용</label>
+        <div id="vectorState" class="settings-note">—</div>
+        <div class="settings-actions"><button class="mini-btn" id="vectorBuild">현재 Repo 빌드</button><button class="mini-btn danger" id="vectorClear">인덱스 삭제</button></div>
+        <div class="settings-actions"><button class="primary-btn" id="settingsSaveSearch">검색 설정 저장</button></div>
+      </section>
+      <section class="settings-pane" data-settings-pane="github">
+        <h3>GitHub / Pull Request</h3>
+        <div id="githubState" class="settings-note">상태 확인 중…</div>
+        <div class="settings-actions"><button class="mini-btn" id="githubRefresh">상태 새로고침</button><button class="mini-btn" id="githubPreview">PR 초안</button></div>
+        <div id="githubPrBox" hidden>
+          <label class="settings-field"><span>제목</span><input id="githubPrTitle"></label>
+          <label class="settings-field"><span>Base branch</span><input id="githubPrBase" placeholder="main"></label>
+          <label class="settings-field"><span>본문</span><textarea id="githubPrBody" rows="8"></textarea></label>
+          <div class="settings-actions"><button class="primary-btn" id="githubPrCreate">GitHub PR 생성</button></div>
+        </div>
+      </section>
+      <section class="settings-pane" data-settings-pane="updates">
+        <h3>설치 / 업데이트</h3>
+        <div id="updateState" class="settings-note">—</div>
+        <div class="settings-actions"><button class="mini-btn" id="updateCheck">업데이트 확인</button><button class="mini-btn" id="updateApply" hidden>FF-only 업데이트 적용</button></div>
+        <p class="settings-help">ZIP 설치본은 자동 덮어쓰지 않습니다. Git 설치본만 clean working tree에서 명시적 확인 후 fast-forward 업데이트를 지원합니다.</p>
+      </section>
+      <section class="settings-pane" data-settings-pane="deployment">
+        <h3>배포 / First Run</h3>
+        <div id="deploymentState" class="settings-note">진단 중…</div>
+        <div id="deploymentPaths" class="settings-note mono"></div>
+        <div id="deploymentChecks" class="settings-cards"></div>
+        <div class="settings-actions">
+          <button class="mini-btn" id="deploymentRefresh">진단 새로고침</button>
+          <button class="primary-btn" id="firstRunComplete">초기 설정 완료</button>
+          <button class="mini-btn" id="firstRunReset">Wizard 다시 표시</button>
+        </div>
+        <h3>사용자 데이터 백업</h3>
+        <p class="settings-help">모델·컴파일 캐시·로그는 제외하고 설정/대화/체크포인트/Vector Index 등을 ZIP으로 백업합니다.</p>
+        <div class="settings-actions"><button class="mini-btn" id="deploymentBackup">백업 ZIP 생성</button></div>
+        <label class="settings-field"><span>복원할 백업 ZIP 경로</span><input id="deploymentRestorePath" placeholder="C:\Backup\localcoder-userdata-....zip"></label>
+        <div class="settings-actions"><button class="mini-btn danger" id="deploymentRestore">백업 복원</button></div>
+        <div id="deploymentBackupState" class="settings-note">—</div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ── 폴더 선택 시트 ─────────────────────────────────────────── -->
+<div class="overlay" id="folderOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span>작업 폴더 선택</span>
+      <button class="icon-btn" id="folderClose"><svg viewBox="0 0 16 16"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg></button>
+    </div>
+    <div class="sheet-bar">
+      <button class="mini-btn" id="upBtn">↑ 상위</button>
+      <input id="pathInput" spellcheck="false" placeholder="C:\work\my-project">
+      <button class="mini-btn" id="goBtn">이동</button>
+    </div>
+    <div class="drives" id="drives"></div>
+    <div class="dirlist" id="dirList"></div>
+    <div class="sheet-err" id="sheetErr"></div>
+    <div class="sheet-foot">
+      <label class="check"><input type="checkbox" id="showHidden"> 숨김 폴더</label>
+      <div class="recent-wrap"><span class="recent-label">최근</span><div class="recent" id="recent"></div></div>
+      <div class="spacer"></div>
+      <button class="primary-btn" id="useBtn">이 폴더 사용</button>
+    </div>
+  </div>
+</div>
+
+<script src="/ui/vendor/codemirror/lib/codemirror.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/addon/mode/simple.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/xml/xml.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/javascript/javascript.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/css/css.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/htmlmixed/htmlmixed.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/python/python.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/markdown/markdown.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/shell/shell.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/powershell/powershell.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/clike/clike.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/go/go.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/rust/rust.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/ruby/ruby.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/sql/sql.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/yaml/yaml.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/toml/toml.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/properties/properties.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/dockerfile/dockerfile.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/mode/jsx/jsx.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/addon/edit/matchbrackets.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/addon/edit/closebrackets.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/addon/comment/comment.js?v=5.58.3"></script>
+<script src="/ui/vendor/codemirror/addon/selection/active-line.js?v=5.58.3"></script>
+<script src="/ui/codemirror_editor.js?v=1.9.0"></script>
+<script src="/ui/highlight.js?v=1.9.0"></script>
+<script src="/ui/markdown.js?v=1.9.0"></script>
+<script src="/ui/devtools.js?v=1.9.0"></script>
+<script src="/ui/editor_tools.js?v=1.9.0"></script>
+<script src="/ui/app.js?v=1.9.0"></script>
+<script src="/ui/p3features.js?v=1.9.0"></script>
+<script src="/ui/p32features.js?v=1.9.0"></script>
+<script src="/ui/p33features.js?v=1.9.0"></script>
+<script src="/ui/p4features.js?v=1.9.0"></script>
+</body>
+</html>

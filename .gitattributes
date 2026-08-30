@@ -1,0 +1,30 @@
+# 줄바꿈 정규화. Windows 전용 스크립트는 CRLF 를 유지해야
+# PowerShell/cmd 가 깨지지 않는다.
+# Line-ending policy. Windows-only scripts must keep CRLF or
+# PowerShell/cmd will break.
+
+* text=auto eol=lf
+
+*.ps1   text eol=crlf
+*.psm1  text eol=crlf
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+
+*.py    text eol=lf
+*.js    text eol=lf
+*.css   text eol=lf
+*.html  text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+*.toml  text eol=lf
+
+*.png   binary
+*.jpg   binary
+*.gif   binary
+*.ico   binary
+*.pdf   binary
+*.zip   binary
+*.exe   binary
+*.bin   binary
+*.woff  binary
+*.woff2 binary
